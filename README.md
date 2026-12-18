@@ -1,13 +1,13 @@
 # Research Analysis Studio · simple-agent
 
-Windows x64 本地科研图像分析工作台。适合小范围试用，支持动物创面、细胞划痕和马松染色的批量分割、异常复查、人工修正与 CSV 导出。结果需要逐张复核。
+Windows x64 本地科研图像分析工作台。适合小范围试用，支持动物创面、细胞划痕、马松染色、RGB 通道分离、荧光和 IHC 定量。提供批量 QC、人工复核与 CSV 导出。结果需要逐张复核。
 
-**[下载 v2.0 离线包（253.45 MB）](https://github.com/minyutong/simple-agent/releases/download/v2.0.0/RAS-2.0-Core.zip)** · [发布页与校验文件](https://github.com/minyutong/simple-agent/releases/tag/v2.0.0) · [维护及训练更新手册](MAINTENANCE.md)
+**[下载 v2.1 离线包（253.46 MB）](https://github.com/minyutong/simple-agent/releases/download/v2.1.0/RAS-2.1-Core.zip)** · [发布页与校验文件](https://github.com/minyutong/simple-agent/releases/tag/v2.1.0) · [维护及训练更新手册](MAINTENANCE.md)
 
 ## 首次运行
 
-1. 在发布页下载 RAS-2.0-Core.zip。GitHub 自动生成的 Source code 压缩包不含运行环境。应用源码随离线包放在 RAS_Trial/program 下。
-2. 预留至少 2 GB 空间和额外结果空间，解压到新的本机短路径，例如 E:\RAS20Trial。请完整保留目录结构。
+1. 在发布页下载 RAS-2.1-Core.zip。GitHub 自动生成的 Source code 压缩包不含运行环境。应用源码随离线包放在 RAS_Trial/program 下。
+2. 预留至少 2 GB 空间和额外结果空间，解压到新的本机短路径，例如 E:\RAS21Trial。请完整保留目录结构。
 3. 双击 2_环境自检.cmd 验证合成示例，再双击 1_启动工作台.cmd。首次启动会展开依赖。保持命令窗口打开，浏览器未自动打开时复制窗口中的本地地址。关闭窗口可停止服务。
 4. 无需另装 Python、Java、Fiji 或大模型。仅公开投稿时需要 GitHub CLI 和仓库写权限。
 
@@ -19,8 +19,22 @@ Windows x64 本地科研图像分析工作台。适合小范围试用，支持�
 - QC 按风险排序。← → 切图，E 精修，R 重新识别，Esc 返回。红色优先检查，绿色也要看原图。修正后保存新版本并重新批准。核实 CZI 的 X、Y 后逐张确认换算，未确认且无手动校准时只输出像素和相对量。
 - 填写复核人，批准或说明排除原因，再确认导出。到 workspace/runs 找 CSV、QC 叠图、掩膜、清单与日志。全图阳性占比的分母是整个 ROI，请勿直接当成有效组织胶原占比。
 
+## v2.1 新增模块
+
+在自主分析页可指定批次任务或先扫描再逐图改分流，选择各模块保存的模板。算法无法从颜色确定实验用途，尤其是灰度、伪彩和染色图片，须核对分流。新模块的修正方式为进入对应模块调整参数、通道或 ROI 再生成预览。仅创面、划痕和马松 Colour 1 支持画笔精修。
+
+RGB 分离支持 8/16 位 RGB TIFF 或解码为 RGB 的图像。R、G、B 单通道 TIFF 是全图原始分量，ROI 用于均值。可选择任意分量组合，调节各自亮度和对比度。merge_display.tif 是 8 位显示副本，不能替代原始数据。RGB 无阳性面积。
+
+荧光定量支持 8/16 位原始通道。选择单通道或全部通道，阈值按顺序填写，例如 5000,5500。一个数值共用。逐通道阈值优先。未指定模板时自主分析默认全通道阈值 128，请按原始位深和对照调整。填写背景平均灰度后计算 CTCF = ROI 灰度总和 − ROI 像素数 × 背景均值。背景留空则不扣除。c1_、c2_ 等为分通道结果，无前缀列对应主通道。native_channel.tif 保存主通道，其余为 ch_编号.tif。原始采集通道与 RGB 颜色分量不是同一概念。
+
+IHC 仅支持 8 位 H DAB 明场 RGB。内置 Fiji Colour Deconvolution 3.0.3，Colour 2 为 DAB。排除 ROI 外和 RGB 均达到白背景下限的像素。DAB 灰度越低染色越强，默认强 0–65、中 66–120、弱 121–180，均需用对照校准。dab_pct_tissue 以有效组织为分母，positive_pct_roi 以 ROI 为分母。IOD 为阳性像素 log10(256/(DAB灰度+1)) 的总和，AOD 为 IOD 除以阳性像素数，无阳性时 AOD 留空。相对光密度仅用于相同成像条件下的探索性分析。
+
+参考 [ImageJ 通道操作](https://imagej.net/ij/docs/menus/image.html) 和 [测量定义](https://imagej.net/ij/docs/menus/analyze.html)。H DAB 调用离线包内的 Fiji 插件。背景扣除、组织剔除及分级为工作台计算规则。
+
+[上一稳定试用版 v2.0](https://github.com/minyutong/simple-agent/releases/tag/v2.0.0)
+
 ## 数据与验证边界
 
 日常分析、修正和导出都留在本机。**本仓库公开可见。** 只有明确同意公开共享、逐对检查并主动上传的创面和划痕训练包，才会进入 [training/v1](training/v1/)。删除文件名和元数据无法清除像素里的文字、标尺或身份信息。禁止上传临床、敏感、带辅助线或无公开授权的图像。上传不会自动更新模型。
 
-v2.0 已完成单机离线解压和合成工程测试，尚无独立真实样本准确率结论。仅供科研试用。反馈问题时请给出版本、模块、操作步骤和脱敏报错，勿粘贴原始数据或凭据。
+v2.1 的 SHA-256 为 df313e588cc9f652fa36512c2f1bc32489cc02f7d610aa2eb82e4d0fe77d2077。已完成单机离线解压和合成工程测试，尚无独立真实样本准确率结论。仅供科研试用。反馈问题时请给出版本、模块、操作步骤和脱敏报错，勿粘贴原始数据或凭据。
