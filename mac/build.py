@@ -60,7 +60,10 @@ def prepare():
         digest='84df00d0fd7e631fac4f7a6d092de9e46b62f8713a583be939fb5d78af5b0b30'
         fetch(uri,'pylibczirw-6.1.0.tar.gz',digest)
         print('Native Intel CZI build',flush=True)
-        buildenv=dict(os.environ,CMAKE_POLICY_VERSION_MINIMUM='3.5',CMAKE_BUILD_PARALLEL_LEVEL='3',MACOSX_DEPLOYMENT_TARGET='15.0')
+        (ROOT/'eigen.txt').write_text('cmeel-eigen==3.4.1 --hash=sha256:0ccd7b73fe8a72e2729784253c982e75d1790e0a8c71f302eb5a1fb1dd3a8a90\n')
+        run(*pip,'install','--no-compile','--no-deps','--only-binary=:all:','--target','builddeps','--require-hashes','-r','eigen.txt')
+        eigen=next((ROOT/'builddeps').rglob('Eigen3Config.cmake')).parent
+        buildenv=dict(os.environ,CMAKE_PREFIX_PATH=str(eigen.parents[2]),Eigen3_DIR=str(eigen),CMAKE_POLICY_VERSION_MINIMUM='3.5',CMAKE_BUILD_PARALLEL_LEVEL='3',MACOSX_DEPLOYMENT_TARGET='15.0')
         run(*pip,'install','--no-compile','--no-deps','--target',packages,'pylibczirw-6.1.0.tar.gz',env=buildenv)
     sources=[(w['download_info']['url'],w['download_info']['archive_info']['hashes']['sha256']) for w in wheels]
     if cpu=='x86_64':sources.append((uri,digest))
