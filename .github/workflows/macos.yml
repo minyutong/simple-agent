@@ -1,0 +1,50 @@
+name: Mac trial build and offline QA
+on:
+  push:
+    branches: [macos-v2.4.1-trial]
+permissions:
+  contents: read
+jobs:
+  trial:
+    name: macOS ${{ matrix.cpu }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, cpu: arm64 }
+          - { runner: macos-15-intel, cpu: x86_64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: mac
+      - name: Check architecture and tools
+        run: |
+          set -eu
+          test "$(uname -m)" = "${{ matrix.cpu }}"
+          sw_vers
+          /usr/libexec/java_home -v 21
+          xcrun clang --version
+          python3 -V
+          test -x /usr/bin/tar
+          test -x /usr/bin/osascript
+          curl -fsSL --retry 3 -o base.zip https://github.com/minyutong/simple-agent/releases/download/v2.4.1/Research-Agent-2.4.1-Windows-x64.zip
+          echo 'f52afe86a0ca44c88e255021b32312b74a61fd1756c3fe33729cb40379822009  base.zip' | shasum -a 256 -c -
+      - name: Assemble and test Mac app
+        if: hashFiles('mac/build.py') != ''
+        env:
+          OPENBLAS_NUM_THREADS: 1
+          OMP_NUM_THREADS: 1
+          VECLIB_MAXIMUM_THREADS: 1
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -u mac/build.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success() && hashFiles('mac/build.py') != ''
+        with:
+          name: Mac-${{ matrix.cpu }}
+          path: dist/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 5
