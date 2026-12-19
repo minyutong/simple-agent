@@ -20,7 +20,7 @@ def import_source(archive,target):
         manifest=json.loads(z.read('RAS_Trial/program/release.json'))['sha256']
         assert len(manifest)==359
         for name,h in manifest.items():
-            if not (name.startswith(('workspace/cases/','workspace/examples/','program/studio/','program/vendor/','program/scripts/','program/.streamlit/','program/notices/')) or name in ('program/requirements.lock','program/app.py','program/check_demo.py','program/launch.py','program/tools/Fiji/Colour_Deconvolution-3.0.3.jar')):continue
+            if not (name.startswith(('workspace/cases/','workspace/examples/','program/studio/','program/audit/','program/vendor/','program/scripts/','program/.streamlit/','program/notices/')) or name in ('program/requirements.lock','program/app.py','program/check_demo.py','program/launch.py','program/tools/Fiji/Colour_Deconvolution-3.0.3.jar')):continue
             if name.endswith(('packages.tsv','THIRD_PARTY.txt')):continue
             dest=target/name
             assert '..' not in Path(name).parts and not Path(name).is_absolute()
@@ -31,6 +31,7 @@ def import_source(archive,target):
     assert len(list((target/'workspace').rglob('*.*')))==36
 def prepare():
     assert sys.platform=='darwin' and cpu in ('arm64','x86_64') and __debug__
+    run('xcrun','swiftc','-swift-version','5','-O','-target',cpu+'-apple-macosx15.0',MAC/'Launcher.swift','-o',ROOT/'ResearchAgent')
     target=ROOT/'stage'
     target.mkdir()
     import_source(ROOT/'base.zip',target)
